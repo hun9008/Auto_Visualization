@@ -1,5 +1,6 @@
 import type { ArchitectureEdge, ArchitectureNode, ModelProject, TensorCellSelection, TensorSpec } from './types';
 import { callArguments, splitArguments } from './tensors';
+import { neuralFrames } from './neuralExecution';
 
 export type ExecutionPhase = 'read' | 'select' | 'multiply' | 'accumulate' | 'write' | 'boundary' | 'complete';
 export interface ExecutionCell {
@@ -22,6 +23,7 @@ export interface ExecutionFrame {
   highlights: ExecutionCell[];
   transfers: { from: ExecutionCell; to: ExecutionCell; label: string }[];
   note?: string;
+  referenceExample?: string;
 }
 export interface ExecutionPlan { frames: ExecutionFrame[]; starts: Map<string, number> }
 
@@ -51,6 +53,7 @@ export function buildExecutionPlan(project: ModelProject, nodes: ArchitectureNod
     const spec = byId.get(node.id);
     if (!spec) continue;
     const incoming = edges.filter(edge => edge.target === node.id);
+    if (node.neural || node.programSteps) { frames.push(...neuralFrames(node, incoming, picked)); continue; }
     const output: ExecutionCell = { nodeId: node.id, row: picked?.nodeId === node.id ? picked.row : 0, column: picked?.nodeId === node.id ? picked.column : 0, depth: picked?.nodeId === node.id ? picked.depth : 0, role: 'output' };
     function resolve(operand: string): string | undefined {
       const name = stripName(operand);
@@ -193,6 +196,10 @@ export function buildExecutionPlan(project: ModelProject, nodes: ArchitectureNod
     }
     if (node.flowRole === 'entry') {
       add('read', 'Read model inputs and state', node.label, expression, validLines, [], [{ nodeId: node.id, role: 'input' }], 'Start at the selected entry point. Method arguments and model state feed the contributing source operations.');
+      continue;
+    }
+    if (node.flowRole === 'output' && node.tensorAxes) {
+      add('write', 'Publish model output', expression, expression, validLines, incoming.map(edge => edge.label || 'model output'), [...incoming.map(edge => ({ nodeId: edge.source, role: 'input' as const })), output], 'Return the output of the source-derived model program to the caller.');
       continue;
     }
     if (node.flowRole === 'argument') {

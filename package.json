@@ -11,7 +11,8 @@
     "start": "tsx server/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "visualize": "npm run build && tsx server/cli.ts"
+    "visualize": "npm run build && tsx server/cli.ts",
+    "verify:official": "tsx scripts/verify-official-models.ts"
   },
   "dependencies": {
     "express": "^5.3.0",

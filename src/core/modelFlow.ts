@@ -1,3 +1,5 @@
+import { neuralEntries, buildNeuralFlow } from './neuralFlow';
+import { auditModelFlow } from './graphAudit';
 import type { Architecture, ArchitectureEdge, ArchitectureNode, ModelProject, SourceOperation } from './types';
 
 export interface ReturnConsumer { method: string; caller: string; line: number; values: string[]; conditional: boolean; consumerId: string }
@@ -6,6 +8,7 @@ export interface ModelFlow {
   architecture: Architecture;
   returns: ReturnConsumer[];
   cachedStates: { name: string; producer: string; consumer: string }[];
+  configuration?: { family: string; label: string; detail: 'blocks' | 'operators'; notes: string[] };
   audit: { inputId: string; outputId: string; disconnected: string[]; excluded: number; cycles: boolean };
 }
 const scopeOf = (operation: SourceOperation) => operation.id.split(':')[0];
@@ -14,6 +17,7 @@ const classOf = (scope: string) => scope.split('.')[0];
 
 /** Entry points are different tasks, never concatenated into a single fake execution. */
 export function modelFlowEntries(project: ModelProject): string[] {
+  const neural = neuralEntries(project); if (neural.length) return neural;
   if ((project.staticAnalysis.version || 0) < 2) return [];
   const primary = project.staticAnalysis.classes[0]?.name;
   const scopes = [...new Set(project.staticAnalysis.forwardOperations.map(scopeOf))];
@@ -25,6 +29,7 @@ export function modelFlowEntries(project: ModelProject): string[] {
 /** Instantiate call sites separately, bind arguments and route returns back to their consumers. */
 export function buildModelFlow(project: ModelProject, entry = modelFlowEntries(project)[0]): ModelFlow | null {
   if (!entry || !modelFlowEntries(project).includes(entry)) return null;
+  if (neuralEntries(project).includes(entry)) return buildNeuralFlow(project, entry);
   const analysis = project.staticAnalysis, source = project.source.code.split('\n');
   const groups = new Map<string, SourceOperation[]>();
   for (const op of analysis.forwardOperations) groups.set(scopeOf(op), [...groups.get(scopeOf(op)) || [], op]);
@@ -180,12 +185,4 @@ export function buildModelFlow(project: ModelProject, entry = modelFlowEntries(p
     audit: { inputId, outputId, ...audit, excluded } };
 }
 
-export function auditModelFlow(nodes: ArchitectureNode[], edges: ArchitectureEdge[], inputId: string, outputId: string) {
-  const fromInput = new Set<string>(), toOutput = new Set<string>(), visiting = new Set<string>(), visited = new Set<string>();
-  function walk(id: string, reverse: boolean, found: Set<string>) { if (found.has(id)) return; found.add(id); for (const edge of edges.filter(edge => (reverse ? edge.target : edge.source) === id)) walk(reverse ? edge.source : edge.target, reverse, found); }
-  walk(inputId, false, fromInput); walk(outputId, true, toOutput);
-  let cycles = false;
-  function cycle(id: string) { if (visiting.has(id)) { cycles = true; return; } if (visited.has(id)) return; visiting.add(id); for (const edge of edges.filter(edge => edge.source === id)) cycle(edge.target); visiting.delete(id); visited.add(id); }
-  nodes.forEach(node => cycle(node.id));
-  return { disconnected: nodes.filter(node => !fromInput.has(node.id) || !toOutput.has(node.id)).map(node => node.id), cycles };
-}
+export { auditModelFlow } from './graphAudit';

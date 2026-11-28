@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { Architecture, ArchitectureEdge, ArchitectureNode, RepositoryInput, SourceDocument, StaticAnalysis } from '../src/core/types';
+import { neuralFamily } from '../src/core/neuralFlow';
 
 const SOURCE_LIMIT = 120 * 1024;
 const MAX_LINES = 5000;
@@ -113,7 +114,7 @@ export async function analyzeSource(source: SourceDocument): Promise<StaticAnaly
       settled = true; clearTimeout(timer);
       if (error) reject(error); else resolve(value!);
     };
-    const timer = setTimeout(() => { child.kill(); finish(new SourceError('Python static analysis timed out.', 504)); }, 10_000);
+    const timer = setTimeout(() => { child.kill(); finish(new SourceError('Python static analysis timed out.', 504)); }, 20_000);
     child.on('error', () => finish(new SourceError('Could not start Python 3. Install python3 or set PYTHON_BIN.', 500)));
     child.stdout.on('data', data => {
       output += data;
@@ -230,7 +231,8 @@ export function buildStaticArchitecture(source: SourceDocument, analysis: Static
     nodes.push({ id: 'source-file', label: source.modelPath.split('/').pop() || 'Python source', kind: 'operation',
       description: 'No supported forward operations were found. Inspect the source directly.', sourceLines: [line], details: source.code.split('\n')[line - 1] || '', shape: null });
   }
-  const className = analysis.classes[0]?.name || source.modelPath.split('/').pop()?.replace(/\.py$/, '') || 'Python model';
+  const family = neuralFamily({ staticAnalysis: analysis });
+  const className = family === 'resnet' ? 'ResNet' : family === 'transformer' ? 'Transformer' : analysis.classes[0]?.name || source.modelPath.split('/').pop()?.replace(/\.py$/, '') || 'Python model';
   return {
     title: className,
     summary: `Found ${analysis.classes.length} classes and ${analysis.methods.length} methods in the ${className} implementation. The graph shows static dependencies in the selected file.`,

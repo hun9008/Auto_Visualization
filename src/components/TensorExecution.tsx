@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
 import type { ArchitectureEdge, ArchitectureNode, ModelProject, TensorCellSelection, TensorSpec } from '../core/types';
 import { buildExecutionPlan } from '../core/execution';
@@ -42,19 +42,21 @@ export default function TensorExecution({ project, nodes, edges, specs, selected
     const start = plan.starts.get(focusCell.nodeId);
     if (start !== undefined) player.seek(player.offsets[start] || 0);
   }, [focusCell, plan]);
-  function select(id: string) {
+  const select = useCallback((id: string) => {
     selection.current = id;
     const start = plan.starts.get(id);
     if (start !== undefined) player.seek(player.offsets[start] || 0);
     onSelect(id);
-  }
+  }, [plan, player.offsets, player.seek, onSelect]);
+  const visited = useMemo(() => new Set(plan.frames.slice(0, player.index).filter(step => step.phase === 'write').map(step => step.nodeId)), [plan, player.index]);
   return <div className="tensor-execution">
     <TensorView specs={specs} nodes={nodes} edges={edges} selected={selected} cell={cell} illustrative={illustrative} onIllustrative={onIllustrative} onSelect={select} onCell={onCell}
-      execution={frame ? { frame, progress: player.progress, index: player.index, playing: player.playing, visited: new Set(plan.frames.slice(0, player.index).filter(step => step.phase === 'write').map(step => step.nodeId)) } : undefined} />
+      execution={frame ? { frame, progress: player.progress, index: player.index, playing: player.playing, visited } : undefined} />
     {frame ? <section className="te-dock" aria-label="Architecture computation replay">
       <div className="te-step-heading"><div><span className={`te-phase ${frame.phase}`}>{phaseLabels[frame.phase]}</span><h2>{frame.title}</h2></div><button className="te-source-button" disabled={!frame.sourceLines.length} onClick={() => onSource(frame.sourceLines)}><BookOpen size={14} /><span>{frame.sourceLines.length ? `L${frame.sourceLines[0]}${frame.sourceLines.length > 1 ? `–${frame.sourceLines.at(-1)}` : ''}` : 'Source'}</span></button></div>
       <div className="te-calculation"><code data-testid="tensor-execution-formula">{frame.formula}</code><div className="te-description">{frame.description}</div></div>
       <div className="te-source-expression"><span>SOURCE</span><code data-testid="tensor-execution-source">{frame.expression}</code></div>
+      {frame.referenceExample && <div className="te-reference"><span>COMPUTED TOY REFERENCE · NOT MODEL VALUES</span><code>{frame.referenceExample}</code></div>}
       {frame.note && <p className="te-boundary-note">{frame.note}</p>}
       <div className="te-player"><div className="te-buttons"><button aria-label="Reset tensor execution" onClick={player.reset}><RotateCcw size={15} /></button><button aria-label="Previous tensor calculation" disabled={player.index === 0} onClick={() => player.step(-1)}><ChevronLeft size={18} /></button><button className="te-play" aria-label={player.playing ? 'Pause tensor execution' : 'Play tensor execution'} onClick={player.toggle}>{player.playing ? <Pause size={17} /> : <Play size={17} />}</button><button aria-label="Next tensor calculation" disabled={player.index === plan.frames.length - 1} onClick={() => player.step(1)}><ChevronRight size={18} /></button></div>
         <label className="te-timeline"><span><b>Source procedure</b><small>{player.index + 1} / {plan.frames.length}</small></span><input type="range" aria-label="Tensor execution timeline" aria-valuetext={`${frame.title}, step ${player.index + 1} of ${plan.frames.length}`} min="0" max={player.total} step="1" value={player.position} onChange={event => player.seek(Number(event.target.value))} /></label>

@@ -92,34 +92,9 @@ export default function TensorView({ specs, nodes, edges, selected, cell, illust
     if (!matching.length) return null;
     return { x: matching.reduce((sum, c) => sum + c.center.x, 0) / matching.length, y: matching.reduce((sum, c) => sum + c.center.y, 0) / matching.length };
   }
-  return <div className="tensor-workspace">
-    <div className="tensor-mode-bar"><div><span className={`tensor-provenance ${illustrative ? 'illustrative' : ''}`}><span className="tiny-dot" />{illustrative ? 'ILLUSTRATIVE VALUES' : execution ? 'SOURCE PROCEDURE' : 'SYMBOLIC TENSOR VIEW'}</span><span className="tensor-mode-detail">{illustrative ? 'Independent samples · animation follows symbolic indices' : execution ? 'Symbolic indices · exact source · no runtime values' : 'Source dimensions when available · unknown axes stay symbolic'}</span></div><label className="illustrative-toggle"><input type="checkbox" checked={illustrative} onChange={e => onIllustrative(e.target.checked)} /><span />Illustrative values</label></div>
-    <div className="tensor-scene" ref={root}>
-      <div className="tensor-scene-heading"><span>{execution ? 'TENSOR ARCHITECTURE · SOURCE REPLAY' : 'TENSOR PIPELINE'}</span><span>{specs.length} tensors / {edges.length} dependencies</span></div>
-      <svg viewBox={`0 0 ${viewport.width} ${viewport.height}`} className="tensor-svg" role="group" aria-label="Interactive 3D tensor pipeline" onPointerDown={e => {
-        if (e.button !== 0) return;
-        drag.current = { x: e.clientX, y: e.clientY, yaw, pitch, px: pan.x, py: pan.y, mode: e.shiftKey ? 'pan' : mode };
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }} onPointerMove={e => {
-        const start = drag.current; if (!start) return;
-        if (start.mode === 'pan') setPan({ x: start.px + e.clientX - start.x, y: start.py + e.clientY - start.y });
-        else { setYaw(Math.max(-1.25, Math.min(1.25, start.yaw + (e.clientX - start.x) * .005))); setPitch(Math.max(-1.1, Math.min(.7, start.pitch + (e.clientY - start.y) * .005))); }
-      }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-        <defs>
-          <pattern id="tensor-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".75" fill="#3b3b505e" /></pattern>
-          <radialGradient id="tensor-glow"><stop offset="0" stopColor="#575484" stopOpacity=".14" /><stop offset="1" stopColor="#161722" stopOpacity="0" /></radialGradient>
-          <marker id="tensor-edge-tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#7f739a" /></marker>
-        </defs>
-        <rect width={viewport.width} height={viewport.height} fill="url(#tensor-dots)" /><ellipse cx={viewport.width / 2} cy={viewport.height / 2} rx={viewport.width * .5} ry={viewport.height * .5} fill="url(#tensor-glow)" />
-        <g transform={`translate(${offset.x} ${offset.y}) scale(${scale})`}>
-          {edges.map((edge, i) => {
-            const from = index.get(edge.source), to = index.get(edge.target); if (!from || !to) return null;
-            const active = execution ? edge.target === execution.frame.nodeId && execution.frame.highlights.some(cell => cell.nodeId === edge.source) : edge.source === selected || edge.target === selected;
-            const sx = from.maxX + 8, sy = from.center.y, tx = to.minX - 9, ty = to.center.y;
-            const bend = Math.max(30, Math.abs(tx - sx) * .45);
-            return <path key={`${edge.source}-${edge.target}-${i}`} className={active && !execution ? 'tensor-flow-active' : ''} d={`M${sx},${sy} C${sx + bend},${sy} ${tx - bend},${ty} ${tx},${ty}`} stroke={active ? '#bc9ef3' : edge.kind === 'return' ? '#78c9b7' : '#585469'} strokeDasharray={edge.kind === 'state' ? '5 4' : undefined} strokeWidth={active ? 1.8 : 1.2} fill="none" opacity={selected && !active ? .3 : .8} markerEnd="url(#tensor-edge-tip)"><title>{edge.label || 'Observed source dependency'}</title></path>;
-          })}
-          {scene.tensors.map(tensor => {
+  // Geometry and cell markup change on source steps, selection or camera edits.
+  // Per-frame progress only moves packets, keeping large operator views responsive.
+  const tensorElements = useMemo(() => scene.tensors.map(tensor => {
             const active = selected === tensor.spec.nodeId;
             const flowRole = nodes.find(node => node.id === tensor.spec.nodeId)?.flowRole;
             const displayRole = flowRole === 'entry' ? 'INPUT GROUP' : flowRole === 'return' ? 'METHOD RESULT' : flowRole === 'argument' ? 'BOUND ARGUMENT' : flowRole === 'output' ? 'FINAL OUTPUT' : flowRole === 'state' ? 'MODEL STATE' : tensor.spec.role === 'intermediate' && !edges.some(edge => edge.target === tensor.spec.nodeId) ? 'INPUT STATE' : tensor.spec.role.toUpperCase();
@@ -147,7 +122,35 @@ export default function TensorView({ specs, nodes, edges, selected, cell, illust
                 {!compact && <text x={tensor.center.x} y={tensor.maxY + 47 / labelScale} textAnchor="middle" fill="#72657f" fontSize={9 / labelScale} fontFamily="monospace">{tensor.spec.sourceLines.length ? `L${tensor.spec.sourceLines[0]} · ` : ''}{tensor.spec.operation.slice(0, 23)}</text>}
               </g>
             </g>;
+          }), [scene, edges, selected, cell, illustrative, scale, execution?.frame, execution?.index, onSelect, onCell]);
+  return <div className="tensor-workspace">
+    <div className="tensor-mode-bar"><div><span className={`tensor-provenance ${illustrative ? 'illustrative' : ''}`}><span className="tiny-dot" />{illustrative ? 'ILLUSTRATIVE VALUES' : execution ? 'SOURCE PROCEDURE' : 'SYMBOLIC TENSOR VIEW'}</span><span className="tensor-mode-detail">{illustrative ? 'Independent samples · animation follows symbolic indices' : execution ? 'Symbolic indices · exact source · no runtime values' : 'Source dimensions when available · unknown axes stay symbolic'}</span></div><label className="illustrative-toggle"><input type="checkbox" checked={illustrative} onChange={e => onIllustrative(e.target.checked)} /><span />Illustrative values</label></div>
+    <div className="tensor-scene" ref={root}>
+      <div className="tensor-scene-heading"><span>{execution ? 'TENSOR ARCHITECTURE · SOURCE REPLAY' : 'TENSOR PIPELINE'}</span><span>{specs.length} tensors / {edges.length} dependencies</span></div>
+      <svg viewBox={`0 0 ${viewport.width} ${viewport.height}`} className="tensor-svg" role="group" aria-label="Interactive 3D tensor pipeline" onPointerDown={e => {
+        if (e.button !== 0) return;
+        drag.current = { x: e.clientX, y: e.clientY, yaw, pitch, px: pan.x, py: pan.y, mode: e.shiftKey ? 'pan' : mode };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }} onPointerMove={e => {
+        const start = drag.current; if (!start) return;
+        if (start.mode === 'pan') setPan({ x: start.px + e.clientX - start.x, y: start.py + e.clientY - start.y });
+        else { setYaw(Math.max(-1.25, Math.min(1.25, start.yaw + (e.clientX - start.x) * .005))); setPitch(Math.max(-1.1, Math.min(.7, start.pitch + (e.clientY - start.y) * .005))); }
+      }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+        <defs>
+          <pattern id="tensor-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".75" fill="#3b3b505e" /></pattern>
+          <radialGradient id="tensor-glow"><stop offset="0" stopColor="#575484" stopOpacity=".14" /><stop offset="1" stopColor="#161722" stopOpacity="0" /></radialGradient>
+          <marker id="tensor-edge-tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#7f739a" /></marker>
+        </defs>
+        <rect width={viewport.width} height={viewport.height} fill="url(#tensor-dots)" /><ellipse cx={viewport.width / 2} cy={viewport.height / 2} rx={viewport.width * .5} ry={viewport.height * .5} fill="url(#tensor-glow)" />
+        <g transform={`translate(${offset.x} ${offset.y}) scale(${scale})`}>
+          {edges.map((edge, i) => {
+            const from = index.get(edge.source), to = index.get(edge.target); if (!from || !to) return null;
+            const active = execution ? edge.target === execution.frame.nodeId && execution.frame.highlights.some(cell => cell.nodeId === edge.source) : edge.source === selected || edge.target === selected;
+            const sx = from.maxX + 8, sy = from.center.y, tx = to.minX - 9, ty = to.center.y;
+            const bend = Math.max(30, Math.abs(tx - sx) * .45);
+            return <path key={`${edge.source}-${edge.target}-${i}`} className={active && !execution ? 'tensor-flow-active' : ''} d={`M${sx},${sy} C${sx + bend},${sy} ${tx - bend},${ty} ${tx},${ty}`} stroke={active ? '#bc9ef3' : edge.kind === 'return' ? '#78c9b7' : '#585469'} strokeDasharray={edge.kind === 'state' ? '5 4' : undefined} strokeWidth={active ? 1.8 : 1.2} fill="none" opacity={selected && !active ? .3 : .8} markerEnd="url(#tensor-edge-tip)"><title>{edge.label || 'Observed source dependency'}</title></path>;
           })}
+          {tensorElements}
           {execution?.frame.transfers.map((transfer, i) => {
             const from = locate(transfer.from), to = locate(transfer.to); if (!from || !to) return null;
             const t = execution.progress, same = transfer.from.nodeId === transfer.to.nodeId;

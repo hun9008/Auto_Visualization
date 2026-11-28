@@ -26,7 +26,24 @@ export interface StaticAnalysis {
   symbols: { name: string; expression: string; line: number; kind: 'module' | 'parameter' | 'operation' }[];
   forwardOperations: SourceOperation[];
   warnings: string[];
+  program?: SourceProgram;
 }
+export interface ProgramExpression {
+  type: string; text: string; line: number; endLine: number;
+  name?: string; value?: string | number | boolean | null; operator?: string;
+  args?: ProgramExpression[]; keywords?: Record<string, ProgramExpression>;
+  left?: ProgramExpression; right?: ProgramExpression; items?: ProgramExpression[];
+}
+export interface ProgramStatement {
+  type: string; text: string; line: number; endLine: number; targets?: string[];
+  value?: ProgramExpression; test?: ProgramExpression; body?: ProgramStatement[]; otherwise?: ProgramStatement[];
+  iterator?: ProgramExpression; target?: string;
+}
+export interface ProgramMethod { name: string; line: number; endLine: number; parameters: string[]; defaults: Record<string, ProgramExpression>; body: ProgramStatement[] }
+export interface ProgramClass { name: string; line: number; endLine: number; attributes: Record<string, ProgramExpression>; methods: Record<string, ProgramMethod> }
+export interface SourceProgram { classes: ProgramClass[]; functions: Record<string, ProgramMethod> }
+export type NeuralOperator = 'conv2d' | 'batchnorm' | 'layernorm' | 'relu' | 'gelu' | 'linear' | 'maxpool' | 'avgpool' | 'flatten' | 'add' | 'dropout' | 'attention' | 'repeat' | 'reshape' | 'softmax' | 'matmul';
+export interface NeuralStep { operator: NeuralOperator; label: string; expression: string; sourceLines: number[]; parameters: Record<string, string | number | boolean>; axes: TensorAxis[]; inputNames: string[] }
 export interface ArchitectureNode {
   id: string; label: string; kind: OperationKind; description: string;
   sourceLines: number[]; details: string; shape: string | null; stream?: string;
@@ -35,6 +52,11 @@ export interface ArchitectureNode {
   callPath?: string;
   returnTo?: string;
   collapsed?: boolean;
+  neural?: NeuralStep;
+  programSteps?: NeuralStep[];
+  tensorAxes?: TensorAxis[];
+  tensorName?: string;
+  groupId?: string;
 }
 export interface ArchitectureEdge { source: string; target: string; label?: string; kind?: 'data' | 'argument' | 'return' | 'state' }
 export interface Architecture {

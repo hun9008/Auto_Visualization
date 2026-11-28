@@ -17,7 +17,7 @@ const source: SourceDocument = {
   rawUrl: `https://raw.githubusercontent.com/example/research/${'a'.repeat(40)}/models/net.py`,
   code: 'class Model:\n    def forward(self, x):\n        h = self.linear(x)\n        return h\n', lineCount: 5,
 };
-const analysis: StaticAnalysis = { version: 3, classes: [{ name: 'Model', line: 1, bases: [] }], methods: [{ name: 'forward', line: 2, endLine: 4 }], symbols: [],
+const analysis: StaticAnalysis = { version: 4, classes: [{ name: 'Model', line: 1, bases: [] }], methods: [{ name: 'forward', line: 2, endLine: 4 }], symbols: [],
   forwardOperations: [{ id: 'linear', label: 'linear', expression: 'self.linear(x)', line: 3, endLine: 3, kind: 'linear', inputs: ['x'], output: 'h' }], warnings: [] };
 const semantic = { title: 'Model', summary: 'Applies a linear transform to the input.',
   nodes: [{ id: 'input', label: 'x', kind: 'input' as const, description: 'Input', sourceLines: [2], details: 'forward input', shape: null },
@@ -105,10 +105,10 @@ describe('local API and persistence', () => {
   it('refreshes old AST call metadata without replacing or requesting the saved LLM architecture', async () => {
     const store = await temporaryStore(); const saved = await project(store);
     saved.architecture.mode = 'llm'; saved.staticAnalysis = { ...saved.staticAnalysis, version: 1 }; await store.save(saved);
-    const pipeline = mockPipeline(); pipeline.analyzeSource.mockResolvedValue({ ...analysis, version: 3 });
+    const pipeline = mockPipeline(); pipeline.analyzeSource.mockResolvedValue({ ...analysis, version: 4 });
     const fetcher = vi.fn<typeof fetch>(); const { url } = await api({ store, source: pipeline, config: local, fetcher });
     const response = await fetch(`${url}/api/projects/${saved.id}`); const body = await response.json();
-    expect(body.project.staticAnalysis.version).toBe(3); expect(body.project.architecture).toEqual(saved.architecture);
+    expect(body.project.staticAnalysis.version).toBe(4); expect(body.project.architecture).toEqual(saved.architecture);
     await fetch(`${url}/api/projects/${saved.id}`);
     expect(pipeline.analyzeSource).toHaveBeenCalledTimes(1); expect(fetcher).not.toHaveBeenCalled();
   });

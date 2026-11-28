@@ -4,6 +4,7 @@ import type { ProviderConfig } from './config.js';
 import { fetchSource, analyzeSource, buildStaticArchitecture } from './source.js';
 import { generateArchitecture } from './llm.js';
 import { ProjectStore } from './store.js';
+import { neuralFamily } from '../src/core/neuralFlow.js';
 
 export interface SourcePipeline {
   fetchSource: (input: RepositoryInput) => Promise<SourceDocument>;
@@ -19,7 +20,7 @@ export class ProjectService {
   async create(input: RepositoryInput): Promise<ModelProject> {
     const source = await this.source.fetchSource(input);
     const staticAnalysis = await this.source.analyzeSource(source);
-    const architecture = this.config.configured
+    const architecture = this.config.configured && !neuralFamily({ staticAnalysis })
       ? await generateArchitecture(source, staticAnalysis, this.config, this.fetcher)
       : this.source.buildStaticArchitecture(source, staticAnalysis);
     const project: ModelProject = { id: randomUUID(), createdAt: new Date().toISOString(),
@@ -48,7 +49,7 @@ export class ProjectService {
       await this.store.save(project);
     }
     // Upgrade source metadata locally, without re-requesting or replacing an LLM interpretation.
-    if (!refreshedAnalysis && project.staticAnalysis.version !== 3) {
+    if (!refreshedAnalysis && project.staticAnalysis.version !== 4) {
       project.staticAnalysis = await this.source.analyzeSource(project.source);
       await this.store.save(project);
     }
@@ -63,7 +64,7 @@ export class ProjectService {
   async reanalyze(id: string): Promise<ModelProject> {
     const project = await this.store.get(id);
     project.staticAnalysis = await this.source.analyzeSource(project.source);
-    project.architecture = this.config.configured
+    project.architecture = this.config.configured && !neuralFamily(project)
       ? await generateArchitecture(project.source, project.staticAnalysis, this.config, this.fetcher)
       : this.source.buildStaticArchitecture(project.source, project.staticAnalysis);
     await this.store.save(project);

@@ -127,6 +127,7 @@ function modulesFor(project: ModelProject): Map<string, ModuleShape> {
   return modules;
 }
 function nameFor(project: ModelProject, node: ArchitectureNode): string {
+  if (node.tensorName) return node.tensorName;
   const operation = project.staticAnalysis.forwardOperations.find(item => item.id === (node.sourceOperationId || node.id));
   return operation?.output?.split('::').pop()?.replace(/@[^@]*$/, '') || node.label;
 }
@@ -162,7 +163,9 @@ export function describeTensors(project: ModelProject): TensorSpec[] {
     const primitive = value.replace(/\s*#.*$/, '').trim();
     const isNone = primitive === 'None';
     const isPrimitiveScalar = /^(?:True|False)$/.test(primitive) || /^[+-]?(?:(?:\d[\d_]*(?:\.[\d_]*)?|\.[\d_]+)(?:[eE][+-]?[\d_]+)?)[jJ]?$/.test(primitive);
-    if (node.collapsed) {
+    if (node.tensorAxes) {
+      result = { axes: copyAxes(node.tensorAxes), notation: node.flowRole === 'entry' ? 'input group' : undefined, evidence: node.tensorAxes.every(axis => axis.size !== null) ? 'source' : 'symbolic', explanation: 'Layout derived from the selected source constructor and operator contracts. Symbolic batch, token and image axes are unresolved; no runtime values were captured.' };
+    } else if (node.collapsed) {
       result = { axes: symbolicAxes(), notation: 'method result', evidence: 'symbolic', explanation: 'Result of a collapsed conditional local call. Its internal transformations and runtime branch are unresolved in this overview; inspect the method source.' };
     } else if (node.flowRole === 'entry') {
       result = { axes: [], notation: 'input group', evidence: 'symbolic', explanation: 'Logical input boundary grouping the selected entry point’s arguments and model state. This is a structure group, not one tensor.' };

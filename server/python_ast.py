@@ -71,6 +71,80 @@ def main():
             return 'scoring'
         return 'operation'
 
+    def expression_ir(node):
+        if node is None:
+            return {'type': 'literal', 'text': 'None', 'value': None, 'line': 1, 'endLine': 1}
+        result = {'type': 'unknown', 'text': text(node, 500), 'line': getattr(node, 'lineno', 1), 'endLine': getattr(node, 'end_lineno', 1)}
+        if isinstance(node, ast.Constant):
+            result.update(type='literal', value=node.value if isinstance(node.value, (str, int, float, bool, type(None))) else None)
+        elif isinstance(node, (ast.Name, ast.Attribute)):
+            result.update(type='name', name=qualified(node))
+        elif isinstance(node, ast.Call):
+            result.update(type='call', name=qualified(node.func), args=[expression_ir(arg) for arg in node.args], keywords={kw.arg: expression_ir(kw.value) for kw in node.keywords if kw.arg})
+        elif isinstance(node, (ast.List, ast.Tuple)):
+            result.update(type='list', items=[expression_ir(item) for item in node.elts])
+        elif isinstance(node, ast.BinOp):
+            result.update(type='binary', operator=type(node.op).__name__, left=expression_ir(node.left), right=expression_ir(node.right))
+        elif isinstance(node, ast.UnaryOp):
+            result.update(type='unary', operator=type(node.op).__name__, left=expression_ir(node.operand))
+        elif isinstance(node, ast.Compare) and len(node.ops) == 1:
+            result.update(type='compare', operator=type(node.ops[0]).__name__, left=expression_ir(node.left), right=expression_ir(node.comparators[0]))
+        elif isinstance(node, ast.BoolOp):
+            result.update(type='boolean', operator=type(node.op).__name__, items=[expression_ir(item) for item in node.values])
+        elif isinstance(node, ast.Subscript):
+            result.update(type='subscript', left=expression_ir(node.value), right=expression_ir(node.slice))
+        elif isinstance(node, ast.Starred):
+            result.update(type='spread', left=expression_ir(node.value))
+        elif isinstance(node, ast.IfExp):
+            result.update(type='conditional', left=expression_ir(node.body), right=expression_ir(node.orelse), args=[expression_ir(node.test)])
+        return result
+
+    def statement_ir(node):
+        result = {'type': 'opaque', 'text': text(node, 900), 'line': node.lineno, 'endLine': node.end_lineno}
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            result.update(type='assign', targets=[qualified(target) for target in targets], value=expression_ir(node.value))
+        elif isinstance(node, ast.AugAssign):
+            value = {'type': 'binary', 'operator': type(node.op).__name__, 'left': expression_ir(node.target), 'right': expression_ir(node.value), 'text': text(node, 500), 'line': node.lineno, 'endLine': node.end_lineno}
+            result.update(type='assign', targets=[qualified(node.target)], value=value)
+        elif isinstance(node, ast.Return):
+            result.update(type='return', value=expression_ir(node.value))
+        elif isinstance(node, ast.If):
+            result.update(type='if', test=expression_ir(node.test), body=[statement_ir(item) for item in node.body], otherwise=[statement_ir(item) for item in node.orelse])
+        elif isinstance(node, (ast.For, ast.While)):
+            result.update(type='for' if isinstance(node, ast.For) else 'while', body=[statement_ir(item) for item in node.body], otherwise=[statement_ir(item) for item in node.orelse])
+            if isinstance(node, ast.For):
+                result.update(target=qualified(node.target), iterator=expression_ir(node.iter))
+            else:
+                result.update(test=expression_ir(node.test))
+        elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+            result.update(type='expression', value=expression_ir(node.value))
+        return result
+
+    def method_ir(node):
+        args = list(node.args.posonlyargs) + list(node.args.args)
+        defaults = {arg.arg: expression_ir(value) for arg, value in zip(args[len(args)-len(node.args.defaults):], node.args.defaults)} if node.args.defaults else {}
+        defaults.update({arg.arg: expression_ir(value) for arg, value in zip(node.args.kwonlyargs, node.args.kw_defaults) if value is not None})
+        return {'name': node.name, 'line': node.lineno, 'endLine': node.end_lineno, 'parameters': [arg.arg for arg in args + list(node.args.kwonlyargs) if arg.arg != 'self'], 'defaults': defaults,
+                'body': [statement_ir(item) for item in node.body if not (isinstance(item, ast.Expr) and isinstance(item.value, ast.Constant))]}
+
+    # A declarative, bounded IR. The supplied Python is never imported or evaluated.
+    program = {'classes': [], 'functions': {}}
+    for declaration in tree.body:
+        if isinstance(declaration, ast.ClassDef):
+            attributes = {}
+            for item in declaration.body:
+                if isinstance(item, ast.Assign):
+                    for target in item.targets:
+                        if isinstance(target, ast.Name):
+                            attributes[target.id] = expression_ir(item.value)
+                elif isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name) and item.value is not None:
+                    attributes[item.target.id] = expression_ir(item.value)
+            program['classes'].append({'name': declaration.name, 'line': declaration.lineno, 'endLine': declaration.end_lineno, 'attributes': attributes,
+                                       'methods': {method.name: method_ir(method) for method in declaration.body if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))}})
+        elif isinstance(declaration, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            program['functions'][declaration.name] = method_ir(declaration)
+
     class Declarations(ast.NodeVisitor):
         def __init__(self):
             self.class_name = ''
@@ -288,8 +362,8 @@ def main():
         warnings.append('No supported forward/predict method was found. Component declarations are shown instead.')
     if any(isinstance(node, ast.Call) and qualified(node.func) in {'eval', 'exec', 'getattr', 'setattr'} for node in ast.walk(tree)):
         warnings.append('Dynamic Python calls were found. Dynamically generated model structure is not resolved.')
-    print(json.dumps({'version': 3, 'classes': classes, 'methods': methods, 'symbols': symbols,
-                      'forwardOperations': operations, 'warnings': list(dict.fromkeys(warnings))}, ensure_ascii=False))
+    print(json.dumps({'version': 4, 'classes': classes, 'methods': methods, 'symbols': symbols,
+                      'forwardOperations': operations, 'program': program, 'warnings': list(dict.fromkeys(warnings))}, ensure_ascii=False))
 
 
 if __name__ == '__main__':
