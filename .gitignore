@@ -7,3 +7,5 @@ dist/
 tmp/
 coverage/
 .graphlab/
+/docs/
+/assets/
