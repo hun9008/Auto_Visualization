@@ -7,7 +7,7 @@ import { loadEnvironment, readProviderConfig } from './config.js';
 import { ProjectStore } from './store.js';
 import { ProjectService } from './service.js';
 
-const HELP = `Graph Lab — repository source to a local architecture workspace
+const HELP = `Auto Visualization — repository source to a local architecture workspace
 
 Usage:
   npm run visualize -- --repo <GitHub URL> --model <relative/model.py> [options]
@@ -61,4 +61,4 @@ async function main(): Promise<void> {
   });
 }
 
-main().catch(error => { console.error(`Graph Lab: ${(error as Error).message}`); process.exitCode = 1; });
+main().catch(error => { console.error(`Auto Visualization: ${(error as Error).message}`); process.exitCode = 1; });

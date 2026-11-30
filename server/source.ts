@@ -68,7 +68,7 @@ async function readBounded(response: Response, limit: number): Promise<string> {
 async function githubGet(url: string, label: string, limit = SOURCE_LIMIT): Promise<string> {
   try {
     const response = await fetch(url, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Graph-Lab-Local-Visualizer' },
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Auto-Visualization-Local-Visualizer' },
       redirect: 'error', signal: AbortSignal.timeout(15_000),
     });
     if (response.status === 404) throw new SourceError(`Could not find the ${label}. Check the public repository, ref, case, and file path.`, 404);

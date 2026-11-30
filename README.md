@@ -1,8 +1,8 @@
-# Graph Lab
+# Auto Visualization
 
 **Turn a GitHub repository URL and a model `.py` path into a local, source-grounded model visualization.**
 
-Graph Lab helps researchers connect GNN, Transformer, ResNet, and multimodal model implementations with their architecture. It analyzes the supplied Python file instead of selecting a fixed model diagram. The experience takes inspiration from [Brendan Bycroft’s LLM Visualization](https://bbycroft.net/llm).
+Auto Visualization helps researchers connect GNN, Transformer, ResNet, and multimodal model implementations with their architecture. It analyzes the supplied Python file instead of selecting a fixed model diagram. The experience takes inspiration from [Brendan Bycroft’s LLM Visualization](https://bbycroft.net/llm).
 
 ## Quick start
 
@@ -32,7 +32,7 @@ npm run visualize -- --repo https://github.com/enoche/MMRec --model src/models/l
 npm start
 ```
 
-If port 3001 already has a Graph Lab server, use **New model** in that workspace or pass another CLI `--port`. Run `npm run visualize -- --help` to see all options.
+If port 3001 already has an Auto Visualization server, use **New model** in that workspace or pass another CLI `--port`. Run `npm run visualize -- --help` to see all options.
 
 ## Import from the web interface
 
@@ -97,11 +97,11 @@ The architecture follows an **End-to-end** entry, preferring `full_sort_predict`
 
 The **Source** and **Research AI** buttons open drawers alongside the existing canvas. Source highlights the current tensor’s code at the pinned commit. Research AI grounds questions in the source and selected operation. Local `.graphlab/projects/` persistence and JSON or Markdown export remain available.
 
-Graph Lab parses downloaded Python without executing it or loading checkpoints. Supported canonical source programs and individual operator contracts determine the procedure. Arbitrary imported helpers and runtime-dependent branches remain analysis boundaries. Source architecture, reduced numerical examples and trained-model inference are different levels of evidence.
+Auto Visualization parses downloaded Python without executing it or loading checkpoints. Supported canonical source programs and individual operator contracts determine the procedure. Arbitrary imported helpers and runtime-dependent branches remain analysis boundaries. Source architecture, reduced numerical examples and trained-model inference are different levels of evidence.
 
 ## Connect an LLM
 
-Without a configured provider, Graph Lab creates a clearly labeled **STATIC** Python AST view. Research AI remains unavailable; the application does not imitate an AI response.
+Without a configured provider, Auto Visualization creates a clearly labeled **STATIC** Python AST view. Research AI remains unavailable; the application does not imitate an AI response.
 
 ```bash
 cp .env.example .env
@@ -172,7 +172,7 @@ See [the validation log](docs/VALIDATION.md) for the current revision’s verifi
 
 ## Assignment relevance
 
-The recurring research need is to reconcile a model’s paper-level architecture with its `.py` implementation. Beyond pasting code into a general chatbot, Graph Lab adds a pinned input revision, a reusable local URL, source-linked operations and tensors, and questions grounded in the current visual selection.
+The recurring research need is to reconcile a model’s paper-level architecture with its `.py` implementation. Beyond pasting code into a general chatbot, Auto Visualization adds a pinned input revision, a reusable local URL, source-linked operations and tensors, and questions grounded in the current visual selection.
 
 Assignment R2, meaningful LLM integration, must be demonstrated using a real configured provider for **semantic architecture synthesis and research reasoning**. Static mode alone does not satisfy that condition. Record real questions and responses, citation accuracy, differences from a general chatbot, and failure cases during evaluation. The English technical report PDF, 3–5 minute demonstration video, public repository, and final submission ZIP are separate submission tasks.
 

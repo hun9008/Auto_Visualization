@@ -7,6 +7,7 @@ import { AppError } from './errors.js';
 const ID_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 export class ProjectStore {
   readonly directory: string;
+  // Preserve the original data location so existing saved workspace URLs still resolve.
   constructor(directory = resolve('.graphlab/projects')) { this.directory = directory; }
 
   private path(id: string): string {

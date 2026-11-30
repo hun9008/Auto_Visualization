@@ -30,7 +30,7 @@ const mockPipeline = () => ({ fetchSource: vi.fn().mockResolvedValue(source), an
 const directories: string[] = [];
 const servers: Server[] = [];
 async function temporaryStore() {
-  const dir = await mkdtemp(join(tmpdir(), 'graphlab-service-'));
+  const dir = await mkdtemp(join(tmpdir(), 'auto-visualization-service-'));
   directories.push(dir);
   return new ProjectStore(dir);
 }
