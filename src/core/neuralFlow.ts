@@ -53,7 +53,7 @@ export function buildNeuralFlow(project: ModelProject, entry: string): ModelFlow
     const nodeId = id(name); nodes.push({ id: nodeId, label: name, tensorName: name, kind: 'input', flowRole: 'input', sourceLines: [method.line], details: name, description: 'Symbolic method input. Batch and sequence/image extents are not measured.', shape: null, tensorAxes: axes }); link(inputId, nodeId, name); return { tag: 'tensor', id: nodeId, axes, name };
   }
   function emit(operator: NeuralOperator, label: string, inputs: Tensor[], axes: TensorAxis[], e: Expr, parameters: NeuralStep['parameters'] = {}): Tensor {
-    const nodeId = id(operator), step: NeuralStep = { operator, label, expression: e.text, sourceLines: sourceAt(e), parameters, axes: copy(axes), inputNames: inputs.map(v => v.name) };
+    const nodeId = id(operator), step: NeuralStep = { operator, label, expression: e.text, sourceLines: sourceAt(e), parameters, axes: copy(axes), inputNames: inputs.map(v => v.name), inputNodeIds: inputs.map(v => v.id), outputNodeId: nodeId };
     nodes.push({ id: nodeId, label, tensorName: label, kind: kinds[operator], stream: scope, callPath: scope, groupId: activeGroup, neural: step, tensorAxes: copy(axes), sourceLines: step.sourceLines, details: e.text, shape: null,
       description: `${label}: source-linked ${operator} semantics. Configuration is shown explicitly; checkpoint values and fused runtime kernels are not executed.` });
     inputs.forEach(value => link(value.id, nodeId, value.name));
@@ -266,6 +266,8 @@ export function buildNeuralFlow(project: ModelProject, entry: string): ModelFlow
   if (!tensor(output)) throw new Error(`The declared ${cls.name}.forward output could not be resolved. Last operators: ${nodes.slice(-6).map(n => n.label).join(', ')}. Declared fields: ${[...root.fields].map(([name, value]) => `${name}:${module(value) ? value.type : Array.isArray(value) ? 'list' : typeof value}`).join(', ')}. ${[...notes].join('; ')}`);
   const outputId = id('output'); nodes.push({ id: outputId, label: 'Output', kind: 'output', flowRole: 'output', sourceLines: [forward.endLine], details: project.source.code.split('\n')[forward.endLine - 1]?.trim() || 'return output', shape: null, tensorAxes: output.axes, description: 'Final source-declared output of the selected model configuration.' }); link(output.id, outputId, output.name);
   const keep = new Set<string>(); function ancestors(nodeId: string) { if (keep.has(nodeId)) return; keep.add(nodeId); edges.filter(e => e.target === nodeId).forEach(e => ancestors(e.source)); } ancestors(outputId);
+  // AST evaluation records Python call order, which differs from graph layout order.
+  nodes.forEach((node, index) => { node.executionOrder = index; });
   let visible = nodes.filter(node => keep.has(node.id)), visibleEdges = edges.filter(e => keep.has(e.source) && keep.has(e.target));
   if (!detailed) {
     const replacements = new Map<string, string>();
@@ -273,12 +275,17 @@ export function buildNeuralFlow(project: ModelProject, entry: string): ModelFlow
       const members = visible.filter(node => node.groupId === groupId); if (!members.length) continue;
       const last = members.at(-1)!, steps = members.flatMap(node => node.neural ? [node.neural] : []);
       const blockId = `${groupId}-summary`; members.forEach(node => replacements.set(node.id, blockId));
-      visible.push({ id: blockId, label: `${group.label}${group.count > 1 ? ` × ${group.count}` : ''}`, kind: 'propagation', stream: group.scope, flowRole: 'result', programSteps: steps, tensorAxes: last.tensorAxes, sourceLines: sourceAt(group.source), details: group.source.text, shape: null,
+      visible.push({ id: blockId, executionOrder: members[0].executionOrder, label: `${group.label}${group.count > 1 ? ` × ${group.count}` : ''}`, kind: 'propagation', stream: group.scope, flowRole: 'result', programSteps: steps, tensorAxes: last.tensorAxes, sourceLines: sourceAt(group.source), details: group.source.text, shape: null,
         description: `Source-derived block containing ${steps.length} operator steps. ${group.count > 1 ? 'One representative layer is expanded, followed by the displayed repeat count; each layer has independent parameters.' : 'Play replays its internal operators in this same architecture.'}` });
     }
     visible = visible.filter(node => !replacements.has(node.id));
+    for (const node of visible) {
+      if (node.neural) node.neural = { ...node.neural, inputNodeIds: node.neural.inputNodeIds?.map(input => replacements.get(input) || input) };
+      if (node.programSteps) node.programSteps = node.programSteps.map(step => ({ ...step, inputNodeIds: step.inputNodeIds?.map(input => replacements.get(input) || input) }));
+    }
     visibleEdges = visibleEdges.map(e => ({ ...e, source: replacements.get(e.source) || e.source, target: replacements.get(e.target) || e.target })).filter((e, i, all) => e.source !== e.target && all.findIndex(other => other.source === e.source && other.target === e.target) === i);
   }
+  visible.sort((a, b) => a.executionOrder! - b.executionOrder!);
   const encoder = root.fields.get('encoder'), decoder = root.fields.get('decoder');
   const configuration = variant ? `${variant.name} · ${variant.block} [${variant.layers.join(', ')}] · source factory` : `d_model=${root.fields.get('d_model')} · heads=${root.fields.get('nhead')} · encoder=${module(encoder) ? encoder.fields.get('num_layers') : '?'} / decoder=${module(decoder) ? decoder.fields.get('num_layers') : '?'} (declared defaults) · ${preNorm ? 'pre-norm override' : 'post-norm default'}`;
   return { entry, architecture: { title: variant?.name || 'Transformer', summary: `${configuration}. ${detailed ? 'Operator tensors' : 'Block overview'} with source-linked internal computation.`, mode: 'static', nodes: visible, edges: visibleEdges, limitations: [

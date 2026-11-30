@@ -7,12 +7,12 @@ export function neuralFrames(node: ArchitectureNode, incoming: ArchitectureEdge[
   const frames: ExecutionFrame[] = [], steps = node.programSteps || (node.neural ? [node.neural] : []);
   const output: ExecutionCell = { nodeId: node.id, row: selected?.nodeId === node.id ? selected.row : 0, column: selected?.nodeId === node.id ? selected.column : 0, depth: selected?.nodeId === node.id ? selected.depth : 0, role: 'output' };
   for (const [stepIndex, step] of steps.entries()) {
-    const params = step.parameters, inputIds = stepIndex > 0 ? [node.id] : incoming.map(e => e.source);
+    const params = step.parameters, inputIds = [...new Set(step.inputNodeIds || (stepIndex > 0 ? [node.id] : incoming.map(e => e.source)))];
     const reads: ExecutionCell[] = inputIds.map(nodeId => ({ nodeId, role: 'input' }));
     const x = step.inputNames[0] || 'X', other = step.inputNames[1] || 'identity', n = output.row!, c = output.column!, h = output.depth!;
     const note = `Source-linked ${step.operator} contract · symbolic values · inference configuration.${node.programSteps ? ' Internal tensors are replayed within this block; choose the operator view to show each tensor separately.' : ''}`;
     function add(phase: ExecutionPhase, title: string, formula: string, description: string, highlights: ExecutionCell[] = [...reads, output]) {
-      frames.push({ nodeId: node.id, phase, title: `${step.label} · ${title}`, formula, description, expression: step.expression, sourceLines: step.sourceLines, operands: step.inputNames, highlights, note, referenceExample: phase === 'write' ? neuralReference(step) : undefined,
+      frames.push({ nodeId: node.id, phase, title: `${step.label} · ${title}`, formula, description, expression: step.expression, sourceLines: step.sourceLines, operands: step.inputNames, highlights, note, operatorStep: step, referenceExample: phase === 'write' ? neuralReference(step) : undefined,
         duration: phase === 'multiply' ? 800 : 900, transfers: ['multiply', 'accumulate', 'write'].includes(phase) ? highlights.filter(cell => cell.role !== 'output').map(from => ({ from, to: output, label: phase === 'multiply' ? '×' : phase === 'accumulate' ? 'Σ' : 'write' })) : [] });
     }
     const write = (formula: string) => add('write', 'write output', formula, 'Finish this operator before the next source operator consumes its result.');

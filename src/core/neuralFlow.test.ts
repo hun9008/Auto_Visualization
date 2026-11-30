@@ -61,6 +61,33 @@ describe('source-derived neural model programs', () => {
     expect(postEncoder.programSteps?.filter(s => s.operator === 'add')).toHaveLength(2);
     expect(preEncoder.programSteps?.filter(s => s.operator === 'add')).toHaveLength(2);
   });
+  it('keeps external memory and shortcut operands connected during collapsed block replay', () => {
+    const flow = buildModelFlow(transformer)!, visual = { ...transformer, architecture: flow.architecture };
+    const decoder = flow.architecture.nodes.find(node => node.programSteps?.some(step => step.label === 'multihead_attn · K'))!;
+    const encoderNorm = flow.architecture.nodes.find(node => node.stream === 'TransformerEncoder.forward' && node.neural?.operator === 'layernorm')!;
+    const plan = buildExecutionPlan(visual, flow.architecture.nodes, flow.architecture.edges, describeTensors(visual));
+    const keys = plan.frames.find(frame => frame.nodeId === decoder.id && frame.title === 'multihead_attn · K · projection term i=0')!;
+    expect(keys.transfers.map(transfer => transfer.from.nodeId)).toEqual([encoderNorm.id]);
+    const selfQuery = decoder.programSteps!.find(step => step.label === 'self_attn · Q')!;
+    expect(selfQuery.inputNodeIds).not.toContain(encoderNorm.id);
+    const resnetFlow = buildModelFlow(resnet)!, block = resnetFlow.architecture.nodes.find(node => node.programSteps)!;
+    const residual = block.programSteps!.find(step => step.operator === 'add')!;
+    expect(residual.inputNodeIds).toContain(block.id);
+    expect(residual.inputNodeIds?.some(id => id !== block.id)).toBe(true);
+  });
+  it.each(['ResNet.resnet18', 'ResNet.resnet18/operators', 'Transformer.forward', 'Transformer.forward/operators'])('replays %s in source call order even when graph layout reorders independent branches', entry => {
+    const p = entry.startsWith('ResNet') ? resnet : transformer, flow = buildModelFlow(p, entry)!, visual = { ...p, architecture: flow.architecture };
+    const plan = buildExecutionPlan(visual, [...flow.architecture.nodes].reverse(), flow.architecture.edges, describeTensors(visual));
+    const replayed = [...plan.starts].sort((a, b) => a[1] - b[1]).map(([id]) => id);
+    expect(replayed).toEqual(flow.architecture.nodes.map(node => node.id));
+    const visible = new Set(replayed);
+    expect(plan.frames.every(frame => frame.transfers.every(transfer => visible.has(transfer.from.nodeId) && visible.has(transfer.to.nodeId)))).toBe(true);
+    if (entry === 'Transformer.forward/operators') {
+      const lastEncoder = flow.architecture.nodes.find(node => node.stream === 'TransformerEncoder.forward' && node.neural?.operator === 'layernorm')!;
+      const firstDecoder = flow.architecture.nodes.find(node => node.stream === 'TransformerDecoderLayer._sa_block')!;
+      expect(plan.starts.get(lastEncoder.id)).toBeLessThan(plan.starts.get(firstDecoder.id)!);
+    }
+  });
   it.each(['resnet', 'transformer'])('replays %s operators without unknown-operation boundaries, with exact source lines and computed reference examples', model => {
     const p = model === 'resnet' ? resnet : transformer, flow = buildModelFlow(p)!, visual = { ...p, architecture: flow.architecture };
     const plan = buildExecutionPlan(visual, flow.architecture.nodes, flow.architecture.edges, describeTensors(visual));

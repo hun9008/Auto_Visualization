@@ -1,4 +1,4 @@
-import type { ArchitectureEdge, ArchitectureNode, ModelProject, TensorCellSelection, TensorSpec } from './types';
+import type { ArchitectureEdge, ArchitectureNode, ModelProject, NeuralStep, TensorCellSelection, TensorSpec } from './types';
 import { callArguments, splitArguments } from './tensors';
 import { neuralFrames } from './neuralExecution';
 
@@ -24,6 +24,7 @@ export interface ExecutionFrame {
   transfers: { from: ExecutionCell; to: ExecutionCell; label: string }[];
   note?: string;
   referenceExample?: string;
+  operatorStep?: NeuralStep;
 }
 export interface ExecutionPlan { frames: ExecutionFrame[]; starts: Map<string, number> }
 
@@ -37,7 +38,8 @@ export function buildExecutionPlan(project: ModelProject, nodes: ArchitectureNod
   const frames: ExecutionFrame[] = [], starts = new Map<string, number>();
   const byId = new Map(specs.map(spec => [spec.nodeId, spec]));
   const source = project.source.code.split('\n');
-  // Stable dependency order: declarations before consumers, source order for independent statements.
+  // Declarative model programs carry call order across helper methods. Other source
+  // graphs use dependency order with line numbers to break independent ties.
   const ordered: ArchitectureNode[] = [], seen = new Set<string>(), visiting = new Set<string>();
   const nodeById = new Map(nodes.map(node => [node.id, node]));
   function visit(node: ArchitectureNode) {
@@ -46,7 +48,8 @@ export function buildExecutionPlan(project: ModelProject, nodes: ArchitectureNod
     for (const edge of edges.filter(edge => edge.target === node.id)) { const parent = nodeById.get(edge.source); if (parent) visit(parent); }
     visiting.delete(node.id); seen.add(node.id); ordered.push(node);
   }
-  [...nodes].sort((a, b) => (a.sourceLines[0] ?? Infinity) - (b.sourceLines[0] ?? Infinity)).forEach(visit);
+  const hasCallOrder = nodes.every(node => node.executionOrder !== undefined);
+  [...nodes].sort((a, b) => hasCallOrder ? a.executionOrder! - b.executionOrder! : (a.sourceLines[0] ?? Infinity) - (b.sourceLines[0] ?? Infinity)).forEach(visit);
 
   for (const node of ordered) {
     starts.set(node.id, frames.length);

@@ -43,7 +43,7 @@ export interface ProgramMethod { name: string; line: number; endLine: number; pa
 export interface ProgramClass { name: string; line: number; endLine: number; attributes: Record<string, ProgramExpression>; methods: Record<string, ProgramMethod> }
 export interface SourceProgram { classes: ProgramClass[]; functions: Record<string, ProgramMethod> }
 export type NeuralOperator = 'conv2d' | 'batchnorm' | 'layernorm' | 'relu' | 'gelu' | 'linear' | 'maxpool' | 'avgpool' | 'flatten' | 'add' | 'dropout' | 'attention' | 'repeat' | 'reshape' | 'softmax' | 'matmul';
-export interface NeuralStep { operator: NeuralOperator; label: string; expression: string; sourceLines: number[]; parameters: Record<string, string | number | boolean>; axes: TensorAxis[]; inputNames: string[] }
+export interface NeuralStep { operator: NeuralOperator; label: string; expression: string; sourceLines: number[]; parameters: Record<string, string | number | boolean>; axes: TensorAxis[]; inputNames: string[]; inputNodeIds?: string[]; outputNodeId?: string }
 export interface ArchitectureNode {
   id: string; label: string; kind: OperationKind; description: string;
   sourceLines: number[]; details: string; shape: string | null; stream?: string;
@@ -57,6 +57,7 @@ export interface ArchitectureNode {
   tensorAxes?: TensorAxis[];
   tensorName?: string;
   groupId?: string;
+  executionOrder?: number;
 }
 export interface ArchitectureEdge { source: string; target: string; label?: string; kind?: 'data' | 'argument' | 'return' | 'state' }
 export interface Architecture {
