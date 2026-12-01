@@ -9,7 +9,8 @@ coverage/
 .graphlab/
 
 # Local research documents, working assets, and generated deliverables.
-# Publish only curated README media from .github/media/.
+# Publish curated README media from .github/media/ and the technical report below.
 /docs/
-/assets/
+/assets/*
+!/assets/AutoVisualization.pdf
 /output/

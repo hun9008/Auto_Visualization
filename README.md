@@ -4,7 +4,7 @@
 
 > A source-grounded model explorer for researchers: **see the architecture**, **replay tensor calculations**, and **ask AI with code evidence**.
 
-[Quick start](#quick-start) · [Demo](#demo) · [Supported models](#supported-models) · [Research AI](#research-ai) · [How it works](#how-it-works)
+[Quick start](#quick-start) · [Demo](#demo) · [Technical report](assets/AutoVisualization.pdf) · [Supported models](#supported-models) · [Research AI](#research-ai) · [How it works](#how-it-works)
 
 ---
 
@@ -19,6 +19,8 @@ Three ways to inspect the same implementation:
 - **Ask, then verify.** Research AI explains the selected operation using the pinned source, with code citations, related operations, and explicit limitations.
 
 The same workflow covers GNN and recommendation models, supported PyTorch Transformers, and Torchvision ResNets. Downloaded model code is parsed, without being executed.
+
+**Technical report:** [Auto Visualization: Source-Grounded Static Analysis and Interactive Tensor Exploration for Model Implementations (PDF)](assets/AutoVisualization.pdf) describes the research motivation, system design, LLM integration, demonstration cases, technical checks, and current limitations.
 
 ---
 
