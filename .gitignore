@@ -7,6 +7,9 @@ dist/
 tmp/
 coverage/
 .graphlab/
+
+# Local research documents, working assets, and generated deliverables.
+# Publish only curated README media from .github/media/.
 /docs/
 /assets/
 /output/

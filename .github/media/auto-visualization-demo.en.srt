@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:04,667
+Turn GitHub model code into an explorable architecture.
+
+2
+00:00:04,667 --> 00:00:09,667
+Start with a GitHub URL and a model.py file.
+
+3
+00:00:09,667 --> 00:00:12,000
+Pin the source to a commit.
+
+4
+00:00:12,000 --> 00:00:18,667
+See the full path from model inputs to one final output.
+
+5
+00:00:18,667 --> 00:00:22,667
+Play the source-linked calculation.
+
+6
+00:00:22,667 --> 00:00:26,667
+Tensors and calculation steps share one timeline.
+
+7
+00:00:26,667 --> 00:00:30,667
+Follow neighbors, edge weights, and node features.
+
+8
+00:00:30,667 --> 00:00:34,667
+Weighted messages produce the sum: 0.122.
+
+9
+00:00:34,667 --> 00:00:38,000
+Open the exact source for an operation.
+
+10
+00:00:38,000 --> 00:00:41,333
+This graph update uses sparse matrix multiplication.
+
+11
+00:00:41,333 --> 00:00:44,667
+Change User A's first feature: 0.8 to 1.8.
+
+12
+00:00:44,667 --> 00:00:48,667
+The same user-item score updates: 0.207 to 0.598.
+
+13
+00:00:48,667 --> 00:00:52,667
+Trace a head's Q and K operands.
+
+14
+00:00:52,667 --> 00:00:56,667
+Multiply, accumulate, write the scaled score.
+
+15
+00:00:56,667 --> 00:01:00,667
+Inspect a pixel's input region and kernel.
+
+16
+00:01:00,667 --> 00:01:04,667
+The example writes 0.527 at output [2,2].
+
+17
+00:01:04,667 --> 00:01:08,000
+Ask about the selected operation.
+
+18
+00:01:08,000 --> 00:01:11,333
+Research AI reads the pinned source and architecture.
+
+19
+00:01:11,333 --> 00:01:14,667
+Follow citations, related operations, and limitations.
+
+20
+00:01:14,667 --> 00:01:17,333
+One workflow: GNN, Transformer, and ResNet.
+
+21
+00:01:17,333 --> 00:01:20,000
+Toy calculations, separate from checkpoint activations.

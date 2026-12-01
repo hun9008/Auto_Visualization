@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400" viewBox="0 0 1600 400" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Auto Visualization — source code to model understanding</title>
+  <desc id="banner-desc">A research tool for GNN and recommendation models, Transformer, and ResNet. Start with a GitHub URL and model.py to explore 3D architecture, replay tensor calculations, and ask source-grounded Research AI.</desc>
+  <rect width="1600" height="400" fill="#111412"/>
+
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="64" y="49" font-size="19" font-weight="700" letter-spacing="3" fill="#b1b8a9">SOURCE CODE → MODEL UNDERSTANDING</text>
+    <text x="1536" y="49" font-size="18" font-weight="700" letter-spacing="2" text-anchor="end" fill="#7d8776">RESEARCH TOOL</text>
+    <path d="M64 73h1472" stroke="#353b33"/>
+
+    <!-- The project's graph mark, reworked as an editorial line icon. -->
+    <g transform="translate(64 113)" fill="none" stroke="#d4ef85" stroke-width="4.5" stroke-linejoin="round">
+      <path d="m13 13 53 7-33 43Z"/>
+      <g fill="#111412"><circle cx="13" cy="13" r="9"/><circle cx="66" cy="20" r="9"/><circle cx="33" cy="63" r="9"/></g>
+    </g>
+    <text x="180" y="179" font-size="80" font-weight="700" letter-spacing="-2.8" fill="#f4f3e9">Auto <tspan fill="#d4ef85">Visualization</tspan></text>
+    <text x="180" y="232" font-size="27" fill="#b9c0b3">GitHub URL &amp; model.py <tspan fill="#d4ef85">→</tspan> architecture, tensors, and AI.</text>
+
+    <path d="M1195 112v126" stroke="#414a3a"/>
+    <g font-size="23" font-weight="700" fill="#e3e7dc">
+      <text x="1232" y="140">GNN / Recommendation</text>
+      <text x="1232" y="183">Transformer</text>
+      <text x="1232" y="226">ResNet</text>
+    </g>
+
+    <path d="M64 282h1472" stroke="#414a3a"/>
+    <g font-size="26" font-weight="700">
+      <text x="64" y="344" fill="#d4ef85">01</text>
+      <text x="117" y="344" fill="#f4f3e9">3D architecture</text>
+      <text x="568" y="344" fill="#d4ef85">02</text>
+      <text x="621" y="344" fill="#f4f3e9">Tensor calculation replay</text>
+      <text x="1120" y="344" fill="#d4ef85">03</text>
+      <text x="1173" y="344" fill="#f4f3e9">Source-grounded AI</text>
+    </g>
+  </g>
+</svg>

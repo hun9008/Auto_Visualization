@@ -1,113 +1,159 @@
+![Auto Visualization: GitHub URL and model.py to a unified workspace for GNN, Transformer, and ResNet, with 3D architecture, tensor calculation replay, and source-grounded Research AI.](.github/media/readme-banner.svg)
+
 # Auto Visualization
 
-**Turn a GitHub repository URL and a model `.py` path into a local, source-grounded model visualization.**
+> A source-grounded model explorer for researchers: **see the architecture**, **replay tensor calculations**, and **ask AI with code evidence**.
 
-Auto Visualization helps researchers connect GNN, Transformer, ResNet, and multimodal model implementations with their architecture. It analyzes the supplied Python file instead of selecting a fixed model diagram. The experience takes inspiration from [Brendan Bycroft’s LLM Visualization](https://bbycroft.net/llm).
+[Quick start](#quick-start) · [Demo](#demo) · [Supported models](#supported-models) · [Research AI](#research-ai) · [How it works](#how-it-works)
+
+---
+
+## What is this?
+
+Auto Visualization turns a **public GitHub repository URL + model `.py` path** into a local, source-linked workspace. It helps you connect a model's paper-level ideas to its actual implementation before setting up training or inference.
+
+Three ways to inspect the same implementation:
+
+- **Explore the whole model.** Follow inputs, local helper methods, intermediate tensors, and the final output in one architecture view.
+- **Replay the math.** Select a tensor cell to inspect its operands, products, accumulator, and output. Edit small GNN examples to see how their results change.
+- **Ask, then verify.** Research AI explains the selected operation using the pinned source, with code citations, related operations, and explicit limitations.
+
+The same workflow covers GNN and recommendation models, supported PyTorch Transformers, and Torchvision ResNets. Downloaded model code is parsed, without being executed.
+
+---
+
+## Demo
+
+See a GitHub import, linked architecture playback, an editable GNN calculation, Transformer attention, ResNet convolution, and a real Research AI answer.
+
+[![Animated preview of actual architecture playback. Watch the full 80-second demo.](.github/media/demo-preview.gif)](.github/media/auto-visualization-demo.mp4)
+
+**[Watch the 80-second demo →](.github/media/auto-visualization-demo.mp4)** · 1080p · English captions · No audio
+
+The numerical values shown are explicit, reduced examples, separate from trained-model weights and activations.
+
+<details>
+<summary><strong>Demo chapters</strong></summary>
+
+| Time | Demonstration |
+| --- | --- |
+| **00:05** | Import a GitHub repository and model `.py` file. |
+| **00:12** | Inspect the full input-to-output architecture. |
+| **00:19** | Play the linked architecture and calculation. |
+| **00:27** | Trace weighted GNN messages, then inspect `torch.sparse.mm` in the source. |
+| **00:41** | Change a toy node feature from `0.8` to `1.8`; its example score changes from `0.207` to `0.598`. |
+| **00:49** | Inspect Transformer attention operands and a scaled score. |
+| **00:57** | Trace a ResNet convolution's input region, kernel, and output pixel. |
+| **01:05** | Read an actual Research AI response with source evidence and limitations. |
+
+</details>
+
+<details>
+<summary><strong>Workspace controls and full screenshot</strong></summary>
+
+**Architecture & tensors** combines the full model, tensor slices, and calculation steps in one view. Orbit, pan, zoom, fit the model, or focus on the active operands. Select a cell in 3D to inspect the same element below. **Hide 3D** gives the calculation more space; **Reference map** opens the compact dependency map.
+
+Play, pause, seek, or change speed on the shared timeline. Opening **Source** or **Research AI** pauses playback and preserves its position.
+
+[![Unified workspace showing the selected GNN aggregation in the 3D architecture and its linked calculation below.](.github/media/unified-workspace.webp)](.github/media/unified-workspace.webp)
+
+</details>
 
 ## Quick start
 
-Requirements: **Node.js 22.12 or later**, **Python 3.9 or later**, and network access to public GitHub repositories. The parser uses Python’s standard library; PyTorch and a model training environment are not required.
+Requires **Node.js 22.12+**, **Python 3.9+**, and network access to public GitHub repositories. Python's standard library is sufficient for parsing; PyTorch and a training environment are not required.
 
 ```bash
+git clone https://github.com/hun9008/GNN_Visualization.git
+cd GNN_Visualization
 npm install
 npm run visualize -- --repo https://github.com/enoche/MMRec --model src/models/lightgcn.py
 ```
 
-The command builds the web application, fetches and analyzes the source, prints a URL, and opens your default browser:
+The command builds the app, pins and analyzes the source, starts the local server, and opens a workspace:
 
 ```text
 http://127.0.0.1:3001/v/<project-id>
 ```
 
-Keep the terminal process running while using the workspace. Press `Ctrl+C` to stop the server. Restarting the server from the same project directory restores access to saved project URLs.
+Keep the process running while using the workspace. Press `Ctrl+C` to stop it. Saved projects remain in `.graphlab/projects/`; start the server again from the same directory to reopen their URLs. Export a project as **JSON** or **Research notes (Markdown)** from the workspace.
 
-```bash
-# A multimodal model
-npm run visualize -- --repo https://github.com/enoche/MMRec --model src/models/mmgcn.py
+<details>
+<summary><strong>Web import, pinned revisions, and server options</strong></summary>
 
-# Pin a branch, tag, or commit; choose a port; skip opening the browser
-npm run visualize -- --repo https://github.com/enoche/MMRec --model src/models/lightgcn.py --ref master --port 3010 --no-open
-
-# Serve a previously built application and reopen saved projects
-npm start
-```
-
-If port 3001 already has an Auto Visualization server, use **New model** in that workspace or pass another CLI `--port`. Run `npm run visualize -- --help` to see all options.
-
-## Import from the web interface
+For the development interface:
 
 ```bash
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173` and enter:
+Open `http://127.0.0.1:5173`, enter the fields below, and click **Visualize model**. You can also choose a home-page example.
 
 | Input | Example |
 | --- | --- |
 | GitHub repository | `https://github.com/enoche/MMRec` |
 | Model file | `src/models/lightgcn.py` |
-| Ref, optional | `master` or a commit SHA |
-
-Choose **Generate visualization** to open `/v/<project-id>`. During development Vite proxies `/api` requests to `127.0.0.1:3001`. If you change the development API port, also update the proxy in `vite.config.ts`.
-
-## Official Transformer and ResNet sources
-
-The repository URL and `.py` path can be entered directly, or selected from the home-page examples:
-
-| Model | Repository | Model file |
-| --- | --- | --- |
-| PyTorch Transformer | `https://github.com/pytorch/pytorch` | `torch/nn/modules/transformer.py` |
-| Torchvision ResNet | `https://github.com/pytorch/vision` | `torchvision/models/resnet.py` |
-
-These supported source programs generate deterministically without an LLM request, including when a Research AI provider is configured. Source is pinned to a commit and parsed with Python AST; no downloaded Python, model dependency, training setup or checkpoint is executed.
-
-- **ResNet:** the source factory selects ResNet-18/34/50/101/152. The graph follows `forward` through `_forward_impl`, stem convolution/normalization/pooling, source-declared residual blocks, projection shortcuts, adaptive average pooling, flattening and the classifier. `BasicBlock` is not mistakenly selected as the whole model simply because it occurs first in the file. The default output is `[N, 1000]` logits, without an invented softmax.
-- **Transformer:** the declared constructor defaults select encoder/decoder depth, model width and head count. Self-attention and decoder cross-attention expand Q/K/V projections, split heads, scaled scores, masks, stable softmax, value mixing, concatenation and output projection. Residual/normalization/feed-forward order follows `norm_first`; the pre-norm entry explicitly overrides that source default. The output remains `[T, N, d_model]`, without adding a vocabulary head.
-- **One architecture canvas:** source blocks carry readable tensor previews. Selecting a block unfolds its internal operator tensors and calculation in place. The **operator tensors** entry can also expose the complete source graph at once. Replay and the operation list follow source call order across helper methods, independently of graph layout. External memory and shortcut operands remain connected during block replay. Larger repeated stacks show a representative layer and an explicit repetition count; layer instances do not claim shared learned weights or shared activation values.
-- **Inference reference:** dropout is an identity; BatchNorm uses running statistics; LayerNorm uses trailing-feature population variance. Optimized/fused dispatch and runtime validation branches are not simulated. Attention internals are operator-contract expansions at the source call site. Masks absent from the selected inputs remain absent.
-- **Computed examples:** small convolution, normalization and attention examples accompany some output-write steps. They are calculated locally with explicit toy data and labeled separately from model activations. The imported tensors retain symbolic values.
-
-Batch/token/image extents remain symbolic unless source configuration establishes them. Spatial convolution and pooling layouts use their declared stride/padding/dilation; source tensor shapes retain every axis while numeric previews show a labeled matrix or image/head slice. Unsupported source changes produce an explicit program error and retain source inspection rather than substituting an unrelated model. The GNN Propagation reference is not shown as a Transformer or ResNet algorithm.
-
-Run the offline regression tests and the live official-source import check with:
+| Ref, optional | A branch, tag, or commit SHA |
 
 ```bash
-npm test
-npm run verify:official
-# Against an already running app:
-npm run verify:official -- --base-url http://127.0.0.1:3001
+# Pin a revision, choose a port, and skip opening the browser
+npm run visualize -- --repo https://github.com/enoche/MMRec --model src/models/lightgcn.py --ref master --port 3010 --no-open
+
+# Reopen saved workspaces using an existing build
+npm start
+
+# Show all CLI options
+npm run visualize -- --help
 ```
 
-The live check uses the same HTTP import endpoint as the UI, verifies all 14 model/view configurations, and writes a report to ignored `tmp/official-models/verification.json`. It checks one final output, connectivity, source citations, output layout, supported operator coverage, packet transfers, complete replay plans and valid 3D operand traces for the same connected examples. It does not replace an interactive browser check or measure trained-model inference.
+If port 3001 already has an Auto Visualization server, choose **New model** there or pass another `--port`. Vite proxies development API requests to `127.0.0.1:3001`; changing that API port also requires updating `vite.config.ts`.
 
-## Unified model exploration
+</details>
 
-The workspace has one **Architecture & tensors** canvas. Every extracted tensor has a source shape, a readable 2D preview when a corresponding example exists, and links to its producers. A pinned, interactive 3D architecture occupies the top of the same canvas while the selected tensor’s calculation unfolds below. The previous labeled navigator opens from **Reference map** as an overlay. Transformer and ResNet blocks expand into their internal tensors on that same canvas; parent inputs, residual branches and encoder-memory dependencies remain explicit. Clicking a tensor cell chooses its output element and seeks the shared calculation player. Source expressions and exact lines appear inside the expansion.
+## Supported models
 
-- **3D architecture:** drag to orbit, Shift-drag to pan, scroll or use +/− to zoom. Fit restores the full model; Focus shows the current calculation; Expand increases scene height. **Hide 3D** folds the entire top section into a small **Show 3D** bar so the lower calculation has more space, preserving selection and playback position. Source dependencies remain connected, and an active neural block unfolds into its internal operator tensors in 3D. Follow playback centers the active output and its actual reduced-example operands, including kernels, attention Q/K, and GNN features and adjacency weights. Clicking a 3D output cell selects the same element in the lower calculation. Selected values are readable below the tensors; individual cell numbers appear when zoomed in. Tensor geometry samples the source axes and does not represent actual allocated memory.
+Use a repository URL and the repository-relative `.py` path. These are representative inputs, rather than a claim that every implementation in each family is fully supported.
 
-- **GNN:** input and layer graphs, normalized adjacency, neighbor contributions and a running sum share one selection and clock. Select a node in a layer, an adjacency receiver/sender pair, or a feature. Each incoming message is weighted before its arrival is accumulated. Layer updates are synchronous. LightGCN combines layers including the initial embedding and computes user–item dot products; the GCN reference includes self loops, a displayed fixed weight matrix and ReLU.
-- **Editable GNN inputs:** choose 1–4 example layers, edit 3-dimensional node vectors, and toggle edges. Every layer and final score is recomputed from the same inputs. There is no separate operator-lab page in this workflow. A source model without a complete executable mapping is explicitly labeled as a mean-message reference rather than presented as a faithful reconstruction of its additional branches.
-- **Transformer:** a connected, reduced-width example carries token features through Q/K/V projection, head splitting, scaled scores, softmax, value mixing, residuals, normalization and feed-forward layers. Encoder memory is a separate input to decoder cross-attention. Select a head or output cell to inspect its operands. This example uses 4 features and 2 heads; the actual source configuration remains visible above it.
-- **ResNet:** a reduced single-channel image follows source-declared kernels, stride, padding, dilation, pooling and shortcut operations. Selecting an output pixel highlights its input region. Kernel terms, the accumulator and output remain linked. The example classifier produces three illustrative logits; the source model's output layout remains `[N, 1000]`.
-- **Connected values:** every numerical consumer reads its producer's result. Repeated neural blocks are evaluated with separate deterministic example parameters. Comparing pre-norm and post-norm preserves the corresponding example weights. Architecture previews show completed example values; the selected calculation keeps its output pending until the write phase. These small inputs and parameters are explicit educational examples, not checkpoints or captured model activations.
-- **Playback:** play/pause, previous/next, reset, speed and timeline seeking drive each explorer from one clock. Pausing freezes the packets, including architecture-edge transfers. Opening the source or Research AI drawer pauses the same player and preserves its position. Follow playback can be disabled, and calculations can be collapsed to inspect the entire architecture.
+| Model | Repository | Model file | Calculation view |
+| --- | --- | --- | --- |
+| **LightGCN** | [enoche/MMRec](https://github.com/enoche/MMRec) | `src/models/lightgcn.py` | Neighbor aggregation, layer combination, user–item dot product |
+| **MMGCN / LATTICE** | [enoche/MMRec](https://github.com/enoche/MMRec) | `src/models/mmgcn.py` / `src/models/lattice.py` | Source structure and a labeled GNN reference where a complete numerical mapping is unavailable |
+| **Transformer** | [pytorch/pytorch](https://github.com/pytorch/pytorch) | `torch/nn/modules/transformer.py` | Q/K/V projections, attention, residuals, normalization, feed-forward layers |
+| **ResNet** | [pytorch/vision](https://github.com/pytorch/vision) | `torchvision/models/resnet.py` | Convolution, pooling, residual paths, classifier |
 
-The architecture follows an **End-to-end** entry, preferring `full_sort_predict`, then `predict`, then `forward` when available. Local helper returns feed callers, cached state remains explicit, and unused method graphs are excluded. Source helper results remain connected to their consumers in the architecture. **Source method details** retains the independent method graphs for inspection.
+Supported official Transformer and ResNet sources use deterministic source analysis and operator rules for structure and calculation. They do not require an LLM call to generate their architecture; Research AI can still explain them when a provider is connected.
 
-The **Source** and **Research AI** buttons open drawers alongside the existing canvas. Source highlights the current tensor’s code at the pinned commit. Research AI grounds questions in the source and selected operation. Local `.graphlab/projects/` persistence and JSON or Markdown export remain available.
+<details>
+<summary><strong>Model-specific behavior</strong></summary>
 
-Auto Visualization parses downloaded Python without executing it or loading checkpoints. Supported canonical source programs and individual operator contracts determine the procedure. Arbitrary imported helpers and runtime-dependent branches remain analysis boundaries. Source architecture, reduced numerical examples and trained-model inference are different levels of evidence.
+- **GNN:** graph layers, normalized adjacency, neighbor contributions, and running sums share the selection and clock. Edit 3-dimensional node features, toggle edges, and choose 1–4 example layers. LightGCN combines layers including the initial embedding; the GCN reference includes self loops, a fixed displayed weight matrix, and ReLU. Models without a complete numerical mapping are labeled as reference calculations; additional branches remain available in the source structure.
+- **Transformer:** source defaults determine width, head count, and depth. Self-attention and decoder cross-attention expand into operator steps. Pre-norm and post-norm follow the selected configuration; decoder memory remains a separate operand. The connected example uses 4 features and 2 heads. Source output remains `[T, N, d_model]`, without an invented vocabulary head.
+- **ResNet:** supported factories select ResNet-18/34/50/101/152. The flow follows the stem, residual blocks, projection shortcuts, pooling, flattening, and classifier. The reduced image example uses a single channel and three illustrative logits; source output remains `[N, 1000]`, without an invented softmax.
+- **Example values:** a numerical consumer reads its producer's result. Repeated neural blocks use separate deterministic example parameters. Dropout is an inference identity; BatchNorm uses running statistics; LayerNorm uses trailing-feature population variance. Source shapes and reduced example shapes are displayed separately. Unknown dimensions remain symbolic or unknown.
 
-## Connect an LLM
+</details>
 
-Without a configured provider, Auto Visualization creates a clearly labeled **STATIC** Python AST view. Research AI remains unavailable; the application does not imitate an AI response.
+## Research AI
+
+**The LLM connects code structure to the research question.** It can synthesize a semantic architecture from the pinned source and AST, and explain how the selected operation contributes to the model. Basic structure extraction and numerical calculations are handled by the analysis and calculation modules.
+
+[![Actual Research AI response about LightGCN propagation, including source-line evidence, related operations, and caveats.](.github/media/research-ai.webp)](.github/media/research-ai.webp)
+
+Try selecting a propagation operation and asking:
+
+> How does this propagation contribute to the final recommendation score? Cite the source lines and identify missing runtime information.
+
+Research AI receives the question, recent conversation, selected operation, architecture, AST analysis, and numbered source at the pinned commit. Its response includes **an explanation, source-line evidence, limitations, and links to related operations**. Follow a suggested operation back into the visualization or open **Source** to check the code.
+
+A general chatbot can also explain pasted code. Here, the source revision and visual selection stay attached to the question, and the answer leads back into the same navigable calculation structure.
+
+### Connect your provider
 
 ```bash
 cp .env.example .env
 ```
 
-Set your provider’s actual model ID and key in `.env`, then restart the server:
+Set the provider's model ID and credentials, then restart the server:
 
 ```dotenv
 LLM_BASE_URL=https://api.openai.com/v1
@@ -115,74 +161,67 @@ LLM_MODEL=<your-model-id>
 LLM_API_KEY=<your-api-key>
 ```
 
-A local Ollama OpenAI-compatible endpoint is also supported. Install the model and start Ollama before using it:
+The provider must support OpenAI-compatible `chat/completions` and JSON response mode (`response_format: json_object`). A local Ollama endpoint can use `http://127.0.0.1:11434/v1`, an installed model ID, and an empty API key.
 
-```dotenv
-LLM_BASE_URL=http://127.0.0.1:11434/v1
-LLM_MODEL=<your-installed-model>
-LLM_API_KEY=
+With a provider configured, supported non-Transformer/ResNet imports use the LLM for semantic architecture synthesis. **Reanalyze saved source** applies the current analysis configuration to an existing project's pinned source. Without a provider, the app shows a labeled **STATIC** architecture and Research AI is unavailable.
+
+Credentials stay on the server; use `.env`, rather than browser-exposed `VITE_*` variables. LLM requests send the selected public source, analysis context, and questions to the configured provider. `/api/health` reports configuration readiness; a real request verifies the connection.
+
+## How it works
+
+```mermaid
+flowchart LR
+    I["GitHub URL & model.py"] --> S["Pin commit<br/>Collect source"]
+    S --> A["Python AST<br/>No model execution"]
+    A --> C["Source structure<br/>Supported operator rules"]
+    A --> L["LLM<br/>Semantic architecture"]
+    C --> V["Unified workspace<br/>3D · tensors · calculations"]
+    L --> V
+    V --> Q["Research AI<br/>Question + selected operation"]
+    S --> Q
+    A --> Q
+    Q --> E["Explanation<br/>Code evidence · limitations"]
+    E --> V
 ```
 
-The selected model must support `chat/completions` and JSON response mode (`response_format: json_object`). With a provider configured, visualization generation uses the LLM to synthesize a semantic architecture from the exact source and AST. Use **Reanalyze saved source** to add an LLM interpretation to an existing static project. `/api/health` reports configuration readiness; an actual analysis request verifies the connection.
+The LLM architecture branch is used on provider-enabled, non-Transformer/ResNet imports. The source interpreter and example engine supply the supported calculation procedures; Research AI uses the current architecture and selected operation as context.
 
-All generated explanations and interface text use English. Existing static projects created by the earlier language version are rebuilt in English from their saved, pinned source when opened. The imported code and source labels remain unchanged. Earlier non-English LLM analyses open in an English source view without an LLM request. The original saved AI interpretation is retained until explicit reanalysis updates it.
+The end-to-end flow prefers `full_sort_predict`, then `predict`, then `forward` when available. Same-file helper arguments and return values connect to their callers; intermediate `return` statements remain distinct from the final output. **Source method details** retains the individual method graphs.
 
-Keys are read only by the server. Do not put credentials in browser-exposed `VITE_*` variables. LLM requests send the selected public Python file, repository metadata, and your questions to the configured provider. Provider failures, malformed JSON, invalid node references, and out-of-range source citations produce explicit errors.
+## Current scope
 
-## Pipeline and boundaries
+- **Single-file static analysis.** Inputs must be public GitHub repository root URLs and UTF-8 `.py` files, at most 120 KB / 5,000 lines. Private repositories, uploads, other Git hosts, and whole-repository import resolution are not implemented.
+- **Explicit analysis boundaries.** Inherited code, external helpers, runtime settings, dynamic branches, and arbitrary model construction may remain unresolved. General symbolic replay does not determine runtime iteration counts or choose conditional branches. Supported canonical programs have dedicated expansion rules.
+- **Educational numerical examples.** Downloaded Python and checkpoints are never executed. The displayed examples demonstrate supported calculations; they do not establish trained-model activations, recommendation quality, or performance. A partial mapping is labeled as a reference calculation.
+- **AI evidence still needs review.** The server validates response format, citation bounds, and node references. It cannot guarantee that a cited line supports an explanation. Compare the response with the source.
 
-```text
-repository URL + model .py path
-  → resolve the default branch or requested ref to a commit SHA
-  → download that pinned file
-  → extract structure with Python ast, without executing downloaded code
-  → build a static graph or an LLM semantic architecture
-  → persist the local project
-  → open /v/<project-id>
-```
-
-The current input contract is a **public GitHub repository root URL plus a repository-relative `.py` path**. Private repositories, other Git hosts, file uploads, and whole-repository import resolution are not supported yet. Files must be UTF-8 and no larger than 120KB / 5,000 lines. GitHub’s unauthenticated API rate limit may require retrying later.
-
-Static analysis inspects supported methods such as `forward`, `predict`, `message`, `aggregate`, and `encode`, along with component declarations. Inherited implementations, external files, runtime configuration, and dynamically constructed models are not fully resolved. Loops and branches remain architecture source blocks and are not executed. The tensor replay can expand a simple loop body once at symbolic iteration k; it does not infer the runtime iteration count or choose conditional branches. Display limits produce explicit summaries or warnings. Operation classification is a call-name heuristic, so inspect the inline source context to check the actual implementation.
-
-The architecture is a **source/symbolic representation**. Reduced example matrices are educational calculations, not observed tensor allocations or checkpoint activations. Dimensions without static evidence remain symbolic or unknown. The application does not generate trained weights, runtime embeddings, recommendation scores, or performance metrics. It validates LLM source-line bounds and node references, but a researcher must still check whether each cited line supports its explanation.
-
-## Development and verification
+## Development
 
 ```bash
-npm test          # Source/parser, API/store, LLM validation, layout and UI tests
+npm run dev        # API + Vite development server
+npm test           # Parser, API, LLM validation, calculation and UI tests
 npm run typecheck
-npm run build     # TypeScript checks and production web build
-npm start         # Serve built web application and API on 127.0.0.1:3001
+npm run build      # TypeScript checks + production web build
+npm start          # Serve the built app and API on 127.0.0.1:3001
 ```
+
+`npm run verify:official` imports the live official Transformer and ResNet sources through the HTTP API and checks 14 model/view configurations. It checks source citations, a connected flow with one final output, source/output layouts, replay coverage, and reduced-example operand traces. It writes `tmp/official-models/verification.json`. Run against an existing server with `npm run verify:official -- --base-url http://127.0.0.1:3001`. This check does not measure trained-model inference or replace an interactive visual review.
 
 | Path | Responsibility |
 | --- | --- |
-| `src/App.tsx` | Repository input, local URLs, model workspace |
-| `src/components/` | Unified tensor architecture, inline calculations, source inspection, Research AI |
-| `src/core/` | Shared contracts, API client, layout and tensor interpretation |
-| `server/source.ts`, `server/python_ast.py` | Pinned GitHub source retrieval and non-executing AST analysis |
-| `server/llm.ts` | Source-grounded architecture/research requests and response validation |
-| `server/app.ts`, `server/store.ts` | Local API, web serving, project persistence |
-| `server/cli.ts` | CLI import, analysis, local URL and browser launch |
-| `docs/PLAN.md` | Implementation plan and scope |
-| `docs/VALIDATION.md` | Recorded validation results and unverified behavior |
+| `src/App.tsx`, `src/components/` | Import, unified 3D/tensor workspace, source drawer, Research AI |
+| `src/core/` | Source flow, tensor interpretation, layouts, example calculations, shared timeline |
+| `server/source.ts`, `server/python_ast.py` | Pinned source retrieval and non-executing AST analysis |
+| `server/llm.ts` | Semantic architecture, Research AI requests, response validation |
+| `server/app.ts`, `server/store.ts`, `server/cli.ts` | Local API, persistence, web serving, CLI |
+| `.github/media/` | Curated README screenshots, animated preview, 80-second demo, English subtitles |
 
-See [the validation log](docs/VALIDATION.md) for the current revision’s verification status. Mocked provider tests validate integration behavior; they do not establish live model quality.
+## Inspiration and references
 
-## Assignment relevance
+- [LLM Visualization](https://bbycroft.net/llm) / [llm-viz](https://github.com/bbycroft/llm-viz) — inspiration for exploring computational structure in 3D alongside code.
+- [GNN 101](https://visual-intelligence-umn.github.io/GNN-101/) / [source](https://github.com/Visual-Intelligence-UMN/GNN-101) — inspiration for linked graph, matrix, neighborhood, and calculation views.
+- [MMRec](https://github.com/enoche/MMRec) — realistic GNN and multimodal recommendation source examples.
+- [PyTorch](https://github.com/pytorch/pytorch) and [Torchvision](https://github.com/pytorch/vision) — official Transformer and ResNet source inputs.
+- [LightGCN](https://arxiv.org/abs/2002.02126), [GCN](https://arxiv.org/abs/1609.02907), and [Attention Is All You Need](https://arxiv.org/abs/1706.03762) — numerical reference algorithms.
 
-The recurring research need is to reconcile a model’s paper-level architecture with its `.py` implementation. Beyond pasting code into a general chatbot, Auto Visualization adds a pinned input revision, a reusable local URL, source-linked operations and tensors, and questions grounded in the current visual selection.
-
-Assignment R2, meaningful LLM integration, must be demonstrated using a real configured provider for **semantic architecture synthesis and research reasoning**. Static mode alone does not satisfy that condition. Record real questions and responses, citation accuracy, differences from a general chatbot, and failure cases during evaluation. The English technical report PDF, 3–5 minute demonstration video, public repository, and final submission ZIP are separate submission tasks.
-
-## References and attribution
-
-- [GNN 101](https://visual-intelligence-umn.github.io/GNN-101/) and its [source repository](https://github.com/Visual-Intelligence-UMN/GNN-101): reference for linked graph, matrix, neighborhood and calculation views. The explorer and example engine here are independently implemented.
-- [LLM Visualization](https://bbycroft.net/llm) and [llm-viz](https://github.com/bbycroft/llm-viz): inspiration for exploring code alongside computational structure. This project does not copy its renderer code.
-- [MMRec](https://github.com/enoche/MMRec): multimodal recommendation research implementations used as realistic input examples. Imported source retains its upstream rights and license.
-- [OpenAI Chat Completions API](https://developers.openai.com/api/reference/resources/chat): reference for OpenAI-compatible request formats.
-
-The initial project goal was to build a web visualization tool for GNN, GCN, LightGCN, and multimodal recommendation models, taking inspiration from llm-viz and MMRec. The current interface accepts a repository URL and model file so those examples can be explored without hardcoding a separate diagram for each model.
-
-Numerical reference sources: [LightGCN](https://arxiv.org/abs/2002.02126), [GCN](https://arxiv.org/abs/1609.02907), and [Attention Is All You Need](https://arxiv.org/abs/1706.03762). The reference algorithms use explicit demo inputs and are independently implemented.
+The explorer and reduced-example engine are independently implemented. Imported source retains its upstream rights and license.
