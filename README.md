@@ -226,4 +226,10 @@ npm start          # Serve the built app and API on 127.0.0.1:3001
 - [PyTorch](https://github.com/pytorch/pytorch) and [Torchvision](https://github.com/pytorch/vision) — official Transformer and ResNet source inputs.
 - [LightGCN](https://arxiv.org/abs/2002.02126), [GCN](https://arxiv.org/abs/1609.02907), and [Attention Is All You Need](https://arxiv.org/abs/1706.03762) — numerical reference algorithms.
 
-The explorer and reduced-example engine are independently implemented. Imported source retains its upstream rights and license.
+The explorer and reduced-example engine are independently implemented.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE). Copyright © 2026 Yonghun Jeong.
+
+Third-party dependencies and imported model source retain their respective licenses.
